@@ -1,0 +1,115 @@
+{
+  "_readme": [
+    "ALL Instagram-specific rules live in this one file. When Instagram changes its website",
+    "and something breaks, this is usually the only file you need to edit.",
+    "",
+    "- 'paths' are regular expressions matched against the URL path (e.g. /p/ABC123/).",
+    "  In JSON every backslash must be typed twice, so a regex 'digit' is two backslashes then d.",
+    "- 'hide' groups: CSS 'selectors' to hide. Optional 'page': only on that page type",
+    "  (home, explore, reel, other). Without 'page': everywhere except DMs.",
+    "  Optional 'setting': only while that switch is on in unReel's settings.",
+    "  Prefer stable hooks: href patterns, aria-label, role. Avoid class names like 'x1lliihq'.",
+    "- 'textRules': hide things by their visible text. 'match' is 'exact' or 'startsWith'.",
+    "  'hide': 'article' hides the whole post containing the text; 'section' hides the biggest",
+    "  block that starts with the text.",
+    "- Labels and texts depend on your Instagram language, so list every language you use.",
+    "  Verified: English, Slovak. Czech entries are best guesses.",
+    "",
+    "Settings names: hideHomeFeed, hideExplore, hideSuggested, hideSponsored, hideFeedReels.",
+    "Find new selectors with chrome://inspect on a PC while a debug build runs on your phone."
+  ],
+
+  "homeUrl": "https://www.instagram.com/",
+
+  "internalHosts": ["instagram.com"],
+
+  "_linkShimNote": "Instagram wraps outside links as l.instagram.com/?u=REAL_URL. We open REAL_URL in your browser.",
+  "linkShimHosts": ["l.instagram.com", "l.facebook.com"],
+
+  "_blockedAppPackages": "'Open app' links that would launch these apps are ignored (the real Instagram app has Reels).",
+  "blockedAppPackages": ["com.instagram.android", "com.instagram.lite"],
+
+  "paths": {
+    "home": "^/$",
+    "dm": "^/direct(?:/.*)?$",
+    "explore": "^/explore(?:/.*)?$",
+    "_reel": "Any reel page, including the Reels tab (/reels/) and profile reel tabs (/name/reels/). Blocked unless opened from a DM.",
+    "reel": "^/(?:[A-Za-z0-9._]+/)?reels?(?:/.*)?$",
+    "_item": "A single post or reel. Group 1 must capture its ID. Used for the 'opened from a DM' exception.",
+    "item": "^/(?:[A-Za-z0-9._]+/)?(?:p|reels?)/([A-Za-z0-9_-]+)",
+    "_noPullToRefresh": "Pages where pulling down must NOT reload (they scroll inside, or you would lose your place).",
+    "noPullToRefresh": "^/(?:direct|stories)(?:/.*)?$"
+  },
+
+  "hide": {
+    "reelsButtons": {
+      "selectors": [
+        "a[href='/reels/']",
+        "a[href^='/reels/']",
+        "a[href$='/reels/']",
+        "a:has(svg[aria-label='Reels'])",
+        "a:has(svg[aria-label='Filmové pásy'])",
+        "[role='tab']:has(svg[aria-label='Reels'])",
+        "[role='tab']:has(svg[aria-label='Filmové pásy'])"
+      ]
+    },
+    "openAppLinks": {
+      "_note": "'Open app' / 'Use the app' buttons that would launch the real Instagram app.",
+      "selectors": ["a[href^='intent:']"]
+    },
+    "homeFeed": {
+      "_note": "Posts on the home page. Stories stay. The progressbar is the 'load more' spinner: hiding it stops endless loading.",
+      "setting": "hideHomeFeed",
+      "page": "home",
+      "selectors": ["main article", "main [role='progressbar']"]
+    },
+    "explore": {
+      "_note": "The grid of posts/reels on the search page. Searching for accounts still works.",
+      "setting": "hideExplore",
+      "page": "explore",
+      "selectors": ["main a[href*='/p/']", "main a[href*='/reel']", "main [role='progressbar']"]
+    },
+    "feedReels": {
+      "_note": "Video posts (reels) in the home feed.",
+      "setting": "hideFeedReels",
+      "page": "home",
+      "selectors": ["main article:has(video)", "main article:has(a[href*='/reel/'])"]
+    }
+  },
+
+  "textRules": [
+    {
+      "_note": "Ads in the feed. The label is a separate small text, so match it exactly.",
+      "setting": "hideSponsored",
+      "match": "exact",
+      "hide": "article",
+      "texts": ["Sponsored", "Sponzorované", "Sponzorováno"]
+    },
+    {
+      "_note": "Posts from accounts you don't follow.",
+      "setting": "hideSuggested",
+      "match": "startsWith",
+      "hide": "article",
+      "texts": ["Suggested for you", "Suggested posts", "Návrhy pre vás", "Navrhované príspevky", "Návrhy pro vás"]
+    },
+    {
+      "_note": "Rows of suggested accounts between posts.",
+      "setting": "hideSuggested",
+      "match": "startsWith",
+      "hide": "section",
+      "texts": ["Suggested for you", "Návrhy pre vás", "Návrhy pro vás"]
+    },
+    {
+      "_note": "The grid of more posts under a single post. Always hidden.",
+      "match": "startsWith",
+      "hide": "section",
+      "texts": ["More posts from", "Ďalšie príspevky používateľa", "Další příspěvky uživatele"]
+    }
+  ],
+
+  "_lockVideoSwipers": "Vertical swipe-to-next-video containers (the reel viewer that opens from DMs) are frozen on the current video. This finds them by their scroll behaviour, not by name.",
+  "lockVideoSwipers": true,
+
+  "_lockScrollOn": "Page types where page scrolling is disabled (dialogs such as comments still scroll).",
+  "lockScrollOn": ["reel"]
+}
