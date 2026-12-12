@@ -1,5 +1,5 @@
 // Release signing comes from environment variables, set by the GitHub Actions workflow
-// (.github/workflows/release.yml) from repository secrets. The keystore is never committed.
+// (.github/workflows/release.yml), which creates a throwaway key for each build.
 val releaseKeystore: String? = System.getenv("UNREEL_KEYSTORE")
 
 plugins {

@@ -1,11 +1,9 @@
-# Builds a signed release APK and attaches it to a GitHub Release
-# whenever a version tag like v1.0.0 is pushed.
+# Builds the APK and attaches it to a GitHub Release whenever a version tag
+# like v1.0.0 is pushed. No setup or secrets needed.
 #
-# Needs these repository secrets (Settings > Secrets and variables > Actions):
-#   UNREEL_KEYSTORE_BASE64     the .jks keystore file, base64-encoded
-#   UNREEL_KEYSTORE_PASSWORD   the keystore password
-#   UNREEL_KEY_ALIAS           the key alias (e.g. "unreel")
-#   UNREEL_KEY_PASSWORD        the key password
+# Android only installs signed apps, so every build signs itself with a fresh,
+# throwaway key that is deleted afterwards. Side effect: a newer version can't be
+# installed over an older one. Uninstall the old version first.
 name: Release
 
 on:
@@ -26,25 +24,23 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Restore the signing keystore from secrets
+      - name: Build and sign the APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.UNREEL_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "Missing secret UNREEL_KEYSTORE_BASE64"; exit 1; fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-
-      - name: Build release APK
-        env:
-          UNREEL_KEYSTORE: ${{ runner.temp }}/release.jks
-          UNREEL_KEYSTORE_PASSWORD: ${{ secrets.UNREEL_KEYSTORE_PASSWORD }}
-          UNREEL_KEY_ALIAS: ${{ secrets.UNREEL_KEY_ALIAS }}
-          UNREEL_KEY_PASSWORD: ${{ secrets.UNREEL_KEY_PASSWORD }}
           VERSION_NAME: ${{ github.ref_name }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
           export VERSION_NAME="${VERSION_NAME#v}"
+          # Throwaway signing key, only for this build.
+          export UNREEL_KEYSTORE="$RUNNER_TEMP/throwaway.jks"
+          export UNREEL_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          export UNREEL_KEY_PASSWORD="$UNREEL_KEYSTORE_PASSWORD"
+          export UNREEL_KEY_ALIAS=unreel
+          keytool -genkeypair -keystore "$UNREEL_KEYSTORE" -alias unreel -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass "$UNREEL_KEYSTORE_PASSWORD" -keypass "$UNREEL_KEY_PASSWORD" \
+            -dname "CN=unReel" -noprompt
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+          rm -f "$UNREEL_KEYSTORE"
           cp app/build/outputs/apk/release/app-release.apk "unReel-${VERSION_NAME}.apk"
 
       - name: Create GitHub Release with the APK
@@ -53,7 +49,3 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" unReel-*.apk \
             --title "unReel ${{ github.ref_name }}" --generate-notes
-
-      - name: Delete the keystore copy
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"

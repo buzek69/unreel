@@ -46,7 +46,7 @@ Your Instagram login is a normal cookie stored in the app's private storage, lik
 4. Open unReel and log in with your Instagram username and password.
    "Log in with Facebook" is not supported inside the app.
 
-Updates: download the newer APK and install it over the old one. You stay logged in.
+Newer version: uninstall the old one first, then install the new APK (you'll need to log in again).
 
 ## Honest limits
 
@@ -109,40 +109,16 @@ Please share fixes with an issue ("Something broke") or a pull request.
 
 ## Releases (for maintainers)
 
-Pushing a tag like `v1.0.0` runs [`.github/workflows/release.yml`](.github/workflows/release.yml),
-which builds a signed release APK and attaches it to a new GitHub Release.
-
-### One-time setup: the signing key
-
-Android only installs an update if it is signed with the **same key** as the installed version,
-so create one key and keep it safe. **Never commit the keystore** (`.gitignore` blocks `*.jks`).
-
-1. Create a keystore (run in PowerShell; Android Studio includes `keytool`):
-   ```powershell
-   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore unreel-release.jks -alias unreel -keyalg RSA -keysize 4096 -validity 10000
-   ```
-   Choose a strong password. Store the `.jks` file **outside** the project folder and back it up
-   (e.g. in a password manager). If you lose it, you can't publish updates to existing installs.
-2. Add four repository secrets (GitHub → repo → **Settings → Secrets and variables → Actions →
-   New repository secret**), or with the `gh` CLI:
-   ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\unreel-release.jks")) | gh secret set UNREEL_KEYSTORE_BASE64
-   gh secret set UNREEL_KEYSTORE_PASSWORD
-   gh secret set UNREEL_KEY_ALIAS --body unreel
-   gh secret set UNREEL_KEY_PASSWORD
-   ```
-   (`gh secret set` without `--body` asks for the value, so passwords don't end up in your
-   shell history. With the command above, the key password is the same as the keystore password
-   unless you chose a different one.)
-
-### Publishing a release
+Push a version tag and GitHub builds the APK and puts it on the Releases page.
+No keys or secrets to set up:
 
 ```powershell
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The **Actions** tab shows the build; when it finishes, the APK is on the **Releases** page.
+Each build is signed with a fresh throwaway key, so a newer version can't be installed over an
+older one: uninstall the old version first (you'll need to log in again).
 
 ## License
 
