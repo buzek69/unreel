@@ -1,0 +1,4 @@
+# Keep Unix line endings for the Gradle script so it runs on Linux (GitHub Actions).
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
